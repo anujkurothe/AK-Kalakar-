@@ -335,6 +335,74 @@
   transform-origin: center;
 }
 
+/* Minimal bottom fog intro wipe gesture matching Studio 3D View hint */
+@keyframes fogWipeRibbon {
+  0% {
+    stroke-dashoffset: 62;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.92;
+  }
+  62% {
+    stroke-dashoffset: 0;
+    opacity: 0.86;
+  }
+  84% {
+    stroke-dashoffset: 0;
+    opacity: 0.16;
+  }
+  100% {
+    stroke-dashoffset: -62;
+    opacity: 0;
+  }
+}
+
+@keyframes fogWipeRingGlide {
+  0% {
+    transform: translate3d(8px, 20px, 0) scale(0.84);
+    opacity: 0;
+  }
+  10% {
+    transform: translate3d(18px, 14px, 0) scale(1);
+    opacity: 1;
+  }
+  21% {
+    transform: translate3d(28px, 13px, 0) scale(1);
+    opacity: 1;
+  }
+  31% {
+    transform: translate3d(36px, 16px, 0) scale(1);
+    opacity: 1;
+  }
+  42% {
+    transform: translate3d(44px, 19px, 0) scale(1);
+    opacity: 1;
+  }
+  52% {
+    transform: translate3d(54px, 17px, 0) scale(1);
+    opacity: 1;
+  }
+  62% {
+    transform: translate3d(64px, 11px, 0) scale(0.95);
+    opacity: 1;
+  }
+  74%, 100% {
+    transform: translate3d(64px, 11px, 0) scale(0.76);
+    opacity: 0;
+  }
+}
+
+.fog-wipe-ribbon {
+  stroke-dasharray: 62;
+  stroke-dashoffset: 62;
+  animation: fogWipeRibbon 2.8s cubic-bezier(0.45, 0.05, 0.32, 0.95) 0.25s infinite;
+}
+
+.fog-wipe-ring {
+  animation: fogWipeRingGlide 2.8s cubic-bezier(0.45, 0.05, 0.32, 0.95) 0.25s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -346,8 +414,14 @@
   .gesture-pinch-a,
   .gesture-pinch-b,
   .gesture-mirror-zoom,
-  .gesture-ripple {
+  .gesture-ripple,
+  .fog-wipe-ribbon,
+  .fog-wipe-ring {
     animation: none;
+  }
+  .fog-wipe-ribbon {
+    stroke-dashoffset: 0;
+    opacity: 0.7;
   }
 }
 

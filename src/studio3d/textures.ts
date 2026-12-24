@@ -19,6 +19,7 @@ export interface StudioTextureSet {
   wallSunlightWarmth: THREE.CanvasTexture;
   diagonalSunbeam: THREE.CanvasTexture;
   mirrorSunlightGlint: THREE.CanvasTexture;
+  ledDiffuser: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -256,57 +257,60 @@ export function createStudioTextures(
   focusHalo.colorSpace = THREE.SRGBColorSpace;
   focusHalo.needsUpdate = true;
 
-  // 7. Physically shaped wide linear picture-light wall scallop (bright horizontal band under bar, fanning softly down)
+  // 7. Physically shaped wide linear picture-light wall graze
+  //    Starts cleanly at the LED diffuser height (no light leaking upward behind DEW ART)
+  //    and spans uniformly across the full 1.12–1.32m bar width with zero center hotspot.
   const [coneC, cCtx] = createCanvas(256);
   cCtx.clearRect(0, 0, 256, 256);
 
-  // Crisp bright horizontal LED scallop directly beneath the 1.32m bar (stays safely inside canvas bounds)
+  // Uniform horizontal grazing bar wash directly underneath the LED diffuser
   cCtx.save();
-  cCtx.translate(128, 62);
-  cCtx.scale(1.45, 0.52);
-  cCtx.translate(-128, -62);
-  const topScallop = cCtx.createRadialGradient(128, 62, 8, 128, 62, 74);
-  topScallop.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
-  topScallop.addColorStop(0.36, 'rgba(248, 250, 255, 0.78)');
-  topScallop.addColorStop(0.72, 'rgba(242, 246, 252, 0.28)');
-  topScallop.addColorStop(1, 'rgba(242, 246, 252, 0)');
-  cCtx.fillStyle = topScallop;
-  cCtx.fillRect(0, 0, 256, 256);
+  cCtx.filter = 'blur(12px)';
+  const barGrad = cCtx.createLinearGradient(0, 14, 0, 92);
+  barGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.96)');
+  barGrad.addColorStop(0.28, 'rgba(250, 252, 255, 0.72)');
+  barGrad.addColorStop(0.68, 'rgba(245, 248, 253, 0.28)');
+  barGrad.addColorStop(1.0, 'rgba(242, 246, 252, 0)');
+  cCtx.fillStyle = barGrad;
+  cCtx.beginPath();
+  cCtx.roundRect(42, 16, 172, 74, 18);
+  cCtx.fill();
   cCtx.restore();
 
-  // Wide trapezoidal downward wall wash flanking both sides of the frame (inverse-square falloff)
+  // Gentle trapezoidal downward linear wash fanning past both outer frame edges
   cCtx.save();
-  cCtx.filter = 'blur(20px)';
-  const washGrad = cCtx.createLinearGradient(0, 42, 0, 224);
-  washGrad.addColorStop(0, 'rgba(250, 252, 255, 0.72)');
-  washGrad.addColorStop(0.32, 'rgba(245, 248, 254, 0.44)');
-  washGrad.addColorStop(0.72, 'rgba(240, 244, 250, 0.14)');
-  washGrad.addColorStop(1, 'rgba(240, 244, 250, 0)');
+  cCtx.filter = 'blur(18px)';
+  const washGrad = cCtx.createLinearGradient(0, 18, 0, 232);
+  washGrad.addColorStop(0.0, 'rgba(252, 253, 255, 0.68)');
+  washGrad.addColorStop(0.28, 'rgba(248, 250, 254, 0.44)');
+  washGrad.addColorStop(0.62, 'rgba(244, 247, 252, 0.18)');
+  washGrad.addColorStop(0.88, 'rgba(242, 245, 250, 0.04)');
+  washGrad.addColorStop(1.0, 'rgba(242, 245, 250, 0)');
   cCtx.fillStyle = washGrad;
   cCtx.beginPath();
-  cCtx.moveTo(74, 48);
-  cCtx.lineTo(182, 48);
-  cCtx.lineTo(234, 226);
-  cCtx.lineTo(22, 226);
+  cCtx.moveTo(46, 22);
+  cCtx.lineTo(210, 22);
+  cCtx.lineTo(240, 228);
+  cCtx.lineTo(16, 228);
   cCtx.closePath();
   cCtx.fill();
   cCtx.restore();
 
-  // Soft edge safety mask so zero plane border can ever appear
+  // Smooth horizontal & vertical edge safety mask (zero upward bleed, zero visible quad edge)
   cCtx.globalCompositeOperation = 'destination-in';
   const cMaskH = cCtx.createLinearGradient(0, 0, 256, 0);
-  cMaskH.addColorStop(0, 'rgba(255,255,255,0)');
-  cMaskH.addColorStop(0.10, 'rgba(255,255,255,1)');
-  cMaskH.addColorStop(0.90, 'rgba(255,255,255,1)');
-  cMaskH.addColorStop(1, 'rgba(255,255,255,0)');
+  cMaskH.addColorStop(0.0, 'rgba(255,255,255,0)');
+  cMaskH.addColorStop(0.08, 'rgba(255,255,255,1)');
+  cMaskH.addColorStop(0.92, 'rgba(255,255,255,1)');
+  cMaskH.addColorStop(1.0, 'rgba(255,255,255,0)');
   cCtx.fillStyle = cMaskH;
   cCtx.fillRect(0, 0, 256, 256);
 
   const cMaskV = cCtx.createLinearGradient(0, 0, 0, 256);
-  cMaskV.addColorStop(0, 'rgba(255,255,255,0)');
-  cMaskV.addColorStop(0.10, 'rgba(255,255,255,1)');
-  cMaskV.addColorStop(0.84, 'rgba(255,255,255,1)');
-  cMaskV.addColorStop(1, 'rgba(255,255,255,0)');
+  cMaskV.addColorStop(0.0, 'rgba(255,255,255,0)');
+  cMaskV.addColorStop(0.055, 'rgba(255,255,255,1)');
+  cMaskV.addColorStop(0.76, 'rgba(255,255,255,1)');
+  cMaskV.addColorStop(1.0, 'rgba(255,255,255,0)');
   cCtx.fillStyle = cMaskV;
   cCtx.fillRect(0, 0, 256, 256);
   cCtx.globalCompositeOperation = 'source-over';
@@ -417,27 +421,26 @@ export function createStudioTextures(
   mirrorInnerEdge.anisotropy = Math.min(8, Math.max(1, maxAnisotropy));
   mirrorInnerEdge.needsUpdate = true;
 
-  // 10. Crisp-soft volumetric downward linear LED curtain for overhead picture lights
+  // 10. Subtle uniform upper-glass linear sheen gradient (used strictly as recessed top-edge reflection)
   const [beamC, bCtx] = createCanvas(256);
   bCtx.clearRect(0, 0, 256, 256);
   const bVert = bCtx.createLinearGradient(0, 0, 0, 256);
-  bVert.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
-  bVert.addColorStop(0.10, 'rgba(250, 252, 255, 0.82)');
-  bVert.addColorStop(0.36, 'rgba(244, 248, 255, 0.36)');
-  bVert.addColorStop(0.72, 'rgba(240, 245, 255, 0.09)');
-  bVert.addColorStop(1, 'rgba(240, 245, 255, 0)');
+  bVert.addColorStop(0.0, 'rgba(248, 251, 255, 0.85)');
+  bVert.addColorStop(0.22, 'rgba(246, 249, 255, 0.42)');
+  bVert.addColorStop(0.58, 'rgba(244, 248, 255, 0.10)');
+  bVert.addColorStop(1.0, 'rgba(244, 248, 255, 0)');
   bCtx.fillStyle = bVert;
   bCtx.fillRect(0, 0, 256, 256);
 
-  // Soft horizontal feathering matching the physical 1.12m LED aperture widening downward
+  // Uniform full-bar horizontal profile matching the linear LED tube length
   bCtx.globalCompositeOperation = 'destination-in';
   const bHoriz = bCtx.createLinearGradient(0, 0, 256, 0);
-  bHoriz.addColorStop(0, 'rgba(255,255,255,0)');
-  bHoriz.addColorStop(0.14, 'rgba(255,255,255,0.72)');
-  bHoriz.addColorStop(0.26, 'rgba(255,255,255,1)');
-  bHoriz.addColorStop(0.74, 'rgba(255,255,255,1)');
-  bHoriz.addColorStop(0.86, 'rgba(255,255,255,0.72)');
-  bHoriz.addColorStop(1, 'rgba(255,255,255,0)');
+  bHoriz.addColorStop(0.0, 'rgba(255,255,255,0)');
+  bHoriz.addColorStop(0.08, 'rgba(255,255,255,0.88)');
+  bHoriz.addColorStop(0.16, 'rgba(255,255,255,1)');
+  bHoriz.addColorStop(0.84, 'rgba(255,255,255,1)');
+  bHoriz.addColorStop(0.92, 'rgba(255,255,255,0.88)');
+  bHoriz.addColorStop(1.0, 'rgba(255,255,255,0)');
   bCtx.fillStyle = bHoriz;
   bCtx.fillRect(0, 0, 256, 256);
   bCtx.globalCompositeOperation = 'source-over';
@@ -446,23 +449,24 @@ export function createStudioTextures(
   trackLightBeam.colorSpace = THREE.SRGBColorSpace;
   trackLightBeam.needsUpdate = true;
 
-  // 11. Warm halogen grazing specular highlight gradient along the top frame bar & chamfer
+  // 11. Neutral crisp satin linear grazing sheen along the top frame bar (zero yellow cast, full bar width)
   const [tsC, tsCtx] = createCanvas(512);
   tsCtx.clearRect(0, 0, 512, 512);
   const tsHoriz = tsCtx.createLinearGradient(0, 0, 512, 0);
-  tsHoriz.addColorStop(0, 'rgba(255, 238, 202, 0)');
-  tsHoriz.addColorStop(0.14, 'rgba(255, 240, 208, 0.32)');
-  tsHoriz.addColorStop(0.5, 'rgba(255, 248, 230, 0.78)');
-  tsHoriz.addColorStop(0.86, 'rgba(255, 240, 208, 0.32)');
-  tsHoriz.addColorStop(1, 'rgba(255, 238, 202, 0)');
+  tsHoriz.addColorStop(0.0, 'rgba(246, 249, 255, 0)');
+  tsHoriz.addColorStop(0.09, 'rgba(246, 249, 255, 0.72)');
+  tsHoriz.addColorStop(0.18, 'rgba(248, 251, 255, 0.94)');
+  tsHoriz.addColorStop(0.82, 'rgba(248, 251, 255, 0.94)');
+  tsHoriz.addColorStop(0.91, 'rgba(246, 249, 255, 0.72)');
+  tsHoriz.addColorStop(1.0, 'rgba(246, 249, 255, 0)');
   tsCtx.fillStyle = tsHoriz;
   tsCtx.fillRect(0, 0, 512, 512);
 
   tsCtx.globalCompositeOperation = 'destination-in';
   const tsVert = tsCtx.createLinearGradient(0, 0, 0, 512);
-  tsVert.addColorStop(0, 'rgba(255,255,255,0.92)');
-  tsVert.addColorStop(0.36, 'rgba(255,255,255,0.44)');
-  tsVert.addColorStop(1, 'rgba(255,255,255,0)');
+  tsVert.addColorStop(0.0, 'rgba(255,255,255,0.92)');
+  tsVert.addColorStop(0.42, 'rgba(255,255,255,0.52)');
+  tsVert.addColorStop(1.0, 'rgba(255,255,255,0)');
   tsCtx.fillStyle = tsVert;
   tsCtx.fillRect(0, 0, 512, 512);
   tsCtx.globalCompositeOperation = 'source-over';
@@ -470,6 +474,27 @@ export function createStudioTextures(
   const topFrameSheen = new THREE.CanvasTexture(tsC);
   topFrameSheen.colorSpace = THREE.SRGBColorSpace;
   topFrameSheen.needsUpdate = true;
+
+  // 12. Smooth mipmapped opal-acrylic LED diffuser texture (prevents mobile sub-pixel dropout on orbit)
+  const ledC = document.createElement('canvas');
+  ledC.width = 256;
+  ledC.height = 64;
+  const lCtx = ledC.getContext('2d')!;
+  const lGrad = lCtx.createLinearGradient(0, 0, 0, 64);
+  lGrad.addColorStop(0.0, '#c8cdd6');
+  lGrad.addColorStop(0.14, '#f3f6fb');
+  lGrad.addColorStop(0.50, '#ffffff');
+  lGrad.addColorStop(0.86, '#f3f6fb');
+  lGrad.addColorStop(1.0, '#c8cdd6');
+  lCtx.fillStyle = lGrad;
+  lCtx.fillRect(0, 0, 256, 64);
+  const ledDiffuser = new THREE.CanvasTexture(ledC);
+  ledDiffuser.colorSpace = THREE.SRGBColorSpace;
+  ledDiffuser.minFilter = THREE.LinearMipmapLinearFilter;
+  ledDiffuser.magFilter = THREE.LinearFilter;
+  ledDiffuser.generateMipmaps = true;
+  ledDiffuser.anisotropy = Math.min(8, Math.max(1, maxAnisotropy));
+  ledDiffuser.needsUpdate = true;
 
   const leftSunlightOverlay = createLeftSunlightAndLeafShadowTexture();
   const floorSunlightOverlay = createFloorWindowShadowTexture();
@@ -496,6 +521,7 @@ export function createStudioTextures(
     wallSunlightWarmth,
     diagonalSunbeam,
     mirrorSunlightGlint,
+    ledDiffuser,
     dispose: () => {
       plasterColor.dispose();
       plasterRoughness.dispose();
@@ -515,6 +541,7 @@ export function createStudioTextures(
       wallSunlightWarmth.dispose();
       diagonalSunbeam.dispose();
       mirrorSunlightGlint.dispose();
+      ledDiffuser.dispose();
     },
   };
 }

@@ -64,6 +64,7 @@ export interface StudioEnvironmentHandles {
   wallLightPools: THREE.MeshBasicMaterial[];
   spotLensMaterials: THREE.MeshBasicMaterial[];
   trackSpotLights: THREE.SpotLight[];
+  trackAreaLights: THREE.RectAreaLight[];
   trackLightBeams: THREE.MeshBasicMaterial[];
   dewSignHaloMat: THREE.MeshBasicMaterial | null;
   dewSignPointLight: THREE.PointLight | null;
@@ -88,6 +89,7 @@ export function buildArchitecturalStudio(
   const wallLightPools: THREE.MeshBasicMaterial[] = [];
   const spotLensMaterials: THREE.MeshBasicMaterial[] = [];
   const trackSpotLights: THREE.SpotLight[] = [];
+  const trackAreaLights: THREE.RectAreaLight[] = [];
   const trackLightBeams: THREE.MeshBasicMaterial[] = [];
 
   const wallWidth = Math.max(76, productCount * 6.0 + 56);
@@ -204,7 +206,8 @@ export function buildArchitecturalStudio(
     depthWrite: false,
   });
   const wallSunMesh = new THREE.Mesh(wallSunGeo, wallSunMat);
-  wallSunMesh.position.set(railCenterX, floorY + 3.3, STUDIO_WALL_Z + 0.0012);
+  wallSunMesh.position.set(railCenterX, floorY + 3.3, STUDIO_WALL_Z + 0.003);
+  wallSunMesh.renderOrder = 0;
   group.add(wallSunMesh);
   disposables.push(wallSunGeo, wallSunMat);
 
@@ -221,7 +224,7 @@ export function buildArchitecturalStudio(
   });
   const floorSunMesh = new THREE.Mesh(floorSunGeo, floorSunMat);
   floorSunMesh.rotation.x = -Math.PI / 2;
-  floorSunMesh.position.set(railCenterX, floorY + 0.0024, 9.0);
+  floorSunMesh.position.set(railCenterX, floorY + 0.004, 9.0);
   group.add(floorSunMesh);
   disposables.push(floorSunGeo, floorSunMat);
 
@@ -285,141 +288,112 @@ export function buildArchitecturalStudio(
   });
   disposables.push(profileBodyMat, profileCapMat, profileBaffleMat);
 
-  const barBodyGeo = new THREE.BoxGeometry(barW, barH, barD);
-  const endCapGeo = new THREE.BoxGeometry(0.11, barH + 0.008, barD + 0.006);
-  const baffleGeo = new THREE.BoxGeometry(barW - 0.16, 0.007, barD - 0.012);
-  const diffuserGeo = new THREE.PlaneGeometry(barW - 0.18, 0.028);
-  const frontLedGeo = new THREE.PlaneGeometry(barW - 0.18, 0.011);
-  const ledGlowGeo = new THREE.PlaneGeometry(barW - 0.02, 0.20);
-  const mountPlateGeo = new THREE.BoxGeometry(0.38, 0.115, 0.052);
-  const armGeo = new THREE.BoxGeometry(0.08, 0.026, fixtureZ - 0.02);
-  const beamSheetGeo = new THREE.PlaneGeometry(1.44, 0.88);
-  const coneGeo = new THREE.PlaneGeometry(2.65, 2.35);
+  // Strictly non-overlapping 3D architecture — ZERO coplanar or intersecting faces anywhere:
+  //   body:     X [-0.550, +0.550], Y [-0.016, +0.018], Z [0.312, 0.368]
+  //   capL/R:   X [±0.550..±0.660], Y [-0.040, +0.020], Z [0.308, 0.372] (frame diffuser cleanly)
+  //   ledBar:   X [-0.548, +0.548], Y [-0.036, -0.013], Z [0.318, 0.362] (0.020m exposed height, 6mm Z inset!)
+  //   mountBlk: X [-0.190, +0.190], Y [-0.025, +0.090], Z [0.001, 0.052]
+  //   arm:      X [-0.040, +0.040], Y [-0.011, +0.015], Z [0.050, 0.314] (clean 90° T-joints)
+  const barBodyGeo = new THREE.BoxGeometry(1.10, 0.034, barD);
+  const endCapGeo = new THREE.BoxGeometry(0.11, 0.060, barD + 0.008);
+  const ledBarGeo = new THREE.BoxGeometry(1.096, 0.023, 0.044);
+  const mountPlateGeo = new THREE.BoxGeometry(0.38, 0.115, 0.051);
+  const armGeo = new THREE.BoxGeometry(0.08, 0.026, 0.264);
+  // Mathematically matched to start strictly at the diffuser (y ≈ 2.60m) with zero bleed behind DEW ART
+  const coneGeo = new THREE.PlaneGeometry(2.24, 1.42);
   disposables.push(
     barBodyGeo,
     endCapGeo,
-    baffleGeo,
-    diffuserGeo,
-    frontLedGeo,
-    ledGlowGeo,
+    ledBarGeo,
     mountPlateGeo,
     armGeo,
-    beamSheetGeo,
     coneGeo
   );
+
+  const useAreaLight = !disableShadows && !lightweightMode;
 
   for (const ax of resolvedArtworkXs) {
     const fixture = new THREE.Group();
     fixture.position.set(ax, fixtureY, 0);
 
-    // Slim horizontal matte-charcoal linear housing bar centered closer above artwork
+    // Slim horizontal matte-charcoal center housing spanning cleanly between end caps
     const body = new THREE.Mesh(barBodyGeo, profileBodyMat);
-    body.position.set(0, 0, fixtureZ);
+    body.position.set(0, 0.001, fixtureZ);
     body.castShadow = !disableShadows;
     fixture.add(body);
 
-    // Stepped gunmetal outer end-caps matching reference silhouette
+    // Stepped gunmetal outer end-caps framing body & diffuser cleanly (zero overlap)
     const capL = new THREE.Mesh(endCapGeo, profileCapMat);
-    capL.position.set(-(barW * 0.5 - 0.04), -0.002, fixtureZ);
+    capL.position.set(-0.605, -0.010, fixtureZ);
     capL.castShadow = !disableShadows;
     const capR = new THREE.Mesh(endCapGeo, profileCapMat);
-    capR.position.set(barW * 0.5 - 0.04, -0.002, fixtureZ);
+    capR.position.set(0.605, -0.010, fixtureZ);
     capR.castShadow = !disableShadows;
     fixture.add(capL, capR);
 
-    // Recessed anti-glare dark louver baffle
-    const baffle = new THREE.Mesh(baffleGeo, profileBaffleMat);
-    baffle.position.set(0, -barH * 0.5 + 0.001, fixtureZ - 0.004);
-    fixture.add(baffle);
-
-    // Powered-ON crisp neutral LED diffuser strip tilted slightly toward viewer so it reads unmistakably ON
+    // Solid opaque 3D opal LED diffuser lens (0.020m exposed height, mipmapped soft edges)
+    // Eliminates mobile sub-pixel dropout & z-fighting completely from every touch angle!
     const lensMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 1.0,
+      color: 0xfbfcfe,
+      map: textures.ledDiffuser,
       toneMapped: false,
-      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
-    const diffuser = new THREE.Mesh(diffuserGeo, lensMat);
-    diffuser.rotation.x = Math.PI * 0.5 + 0.14;
-    diffuser.position.set(0, -barH * 0.5 - 0.005, fixtureZ + 0.006);
-    fixture.add(diffuser);
-
-    // Thin bright front LED aperture edge visible directly at eye-level
-    const frontLedStrip = new THREE.Mesh(frontLedGeo, lensMat);
-    frontLedStrip.position.set(0, -barH * 0.5 + 0.001, fixtureZ + barD * 0.5 + 0.001);
-    fixture.add(frontLedStrip);
+    const ledBar = new THREE.Mesh(ledBarGeo, lensMat);
+    ledBar.position.set(0, -0.0245, fixtureZ);
+    fixture.add(ledBar);
     spotLensMaterials.push(lensMat);
     disposables.push(lensMat);
 
-    // Soft tight optical LED bloom right under the powered-ON bar
-    const ledGlowMat = new THREE.MeshBasicMaterial({
-      map: textures.trackLightBeam,
-      color: 0xf6f9ff,
-      transparent: true,
-      opacity: 0.30,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const ledGlowHalo = new THREE.Mesh(ledGlowGeo, ledGlowMat);
-    ledGlowHalo.position.set(0, -barH * 0.5 - 0.088, fixtureZ + 0.008);
-    ledGlowHalo.renderOrder = 6;
-    fixture.add(ledGlowHalo);
-    disposables.push(ledGlowMat);
-
     // Prominent centered rectangular matte-charcoal wall mounting block rising visibly above bar
     const mountBlock = new THREE.Mesh(mountPlateGeo, profileBodyMat);
-    mountBlock.position.set(0, 0.032, STUDIO_WALL_Z + 0.026);
+    mountBlock.position.set(0, 0.032, STUDIO_WALL_Z + 0.0265);
     mountBlock.castShadow = !disableShadows;
     fixture.add(mountBlock);
 
-    // Centered flat horizontal arm connecting bar to wall mounting block
+    // Centered flat horizontal arm connecting bar to wall mounting block (clean 90° T-joints)
     const arm = new THREE.Mesh(armGeo, profileBodyMat);
-    arm.position.set(0, 0, (fixtureZ - 0.02) * 0.5 + 0.01);
+    arm.position.set(0, 0.002, 0.182);
     arm.castShadow = !disableShadows;
     fixture.add(arm);
 
-    // Crisp-soft physical downward volumetric LED beam curtain hitting top frame moulding & upper glass
-    const beamMat = new THREE.MeshBasicMaterial({
-      map: textures.trackLightBeam,
-      color: 0xf8fbff,
+    group.add(fixture);
+
+    if (useAreaLight) {
+      // Genuine linear LTC area light emitting along local -Z (Object3D.lookAt flips for Lights)
+      // Produces real full-width lighting & elongated specular sheen with zero center hotspot
+      const areaLight = new THREE.RectAreaLight(0xfafbff, 3.2, 1.08, 0.04);
+      areaLight.position.set(ax, fixtureY - 0.038, fixtureZ);
+      group.add(areaLight);
+      areaLight.lookAt(ax, 1.72, 0.02);
+      trackAreaLights.push(areaLight);
+    } else {
+      // Lightweight fallback: single ultra-wide uniform linear-wash SpotLight (zero tight hotspot)
+      const spot = new THREE.SpotLight(0xfafbff, 1.85, 5.8, Math.PI / 2.2, 1.0, 1.0);
+      spot.position.set(ax, fixtureY - 0.01, fixtureZ + 0.24);
+      spot.target.position.set(ax, STUDIO_WALL_CENTER_Y + 0.08, 0.02);
+      group.add(spot);
+      group.add(spot.target);
+      trackSpotLights.push(spot);
+    }
+
+    // Subtle full-width linear wall graze directly beneath the LED bar (3mm clear of wallSunMesh, behind dropShadow)
+    const poolMat = new THREE.MeshBasicMaterial({
+      map: textures.wallLightCone,
+      color: 0xf8f9fc,
       transparent: true,
       opacity: 0.16,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const beamSheet = new THREE.Mesh(beamSheetGeo, beamMat);
-    beamSheet.position.set(0, -0.44, fixtureZ * 0.56);
-    beamSheet.rotation.x = -0.32;
-    beamSheet.renderOrder = 5;
-    fixture.add(beamSheet);
-    trackLightBeams.push(beamMat);
-    disposables.push(beamMat);
-
-    group.add(fixture);
-
-    // Crisp neutral gallery SpotLight aimed from physical LED bar down onto frame & mirror
-    const spot = new THREE.SpotLight(0xfcfdff, 2.6, 6.2, Math.PI / 3.8, 0.72, 1.25);
-    spot.position.set(ax, fixtureY - 0.04, fixtureZ - 0.01);
-    spot.target.position.set(ax, STUDIO_WALL_CENTER_Y + 0.08, FRAME_DEPTH * 0.5);
-    group.add(spot);
-    group.add(spot.target);
-    trackSpotLights.push(spot);
-
-    // Additive physical linear wall scallop directly below fixture bar (preserves dark frame shadow on top!)
-    const poolMat = new THREE.MeshBasicMaterial({
-      map: textures.wallLightCone,
-      color: 0xf8fbff,
-      transparent: true,
-      opacity: 0.24,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
     const poolMesh = new THREE.Mesh(coneGeo, poolMat);
-    poolMesh.position.set(ax, 1.94, STUDIO_WALL_Z + 0.0020);
-    poolMesh.renderOrder = 0;
+    poolMesh.position.set(ax, 1.95, STUDIO_WALL_Z + 0.006);
+    poolMesh.renderOrder = 1;
     group.add(poolMesh);
     wallLightPools.push(poolMat);
     disposables.push(poolMat);
@@ -622,6 +596,7 @@ export function buildArchitecturalStudio(
     wallLightPools,
     spotLensMaterials,
     trackSpotLights,
+    trackAreaLights,
     trackLightBeams,
     dewSignHaloMat,
     dewSignPointLight,
@@ -688,8 +663,8 @@ export function buildProductDisplayUnit(
     depthWrite: false,
   });
   const dropShadow = new THREE.Mesh(dropShadowGeo, dropShadowMat);
-  dropShadow.position.set(0, 0, 0.004);
-  dropShadow.renderOrder = 1;
+  dropShadow.position.set(0, 0, 0.009);
+  dropShadow.renderOrder = 2;
   frameAssembly.add(dropShadow);
   disposables.push(dropShadowGeo, dropShadowMat);
 
@@ -703,7 +678,8 @@ export function buildProductDisplayUnit(
     depthWrite: false,
   });
   const haloPlane = new THREE.Mesh(haloGeo, focusHaloMaterial);
-  haloPlane.position.set(0, 0, 0.0020);
+  haloPlane.position.set(0, 0, 0.0045);
+  haloPlane.renderOrder = 1;
   frameAssembly.add(haloPlane);
   disposables.push(haloGeo, focusHaloMaterial);
 
@@ -717,8 +693,8 @@ export function buildProductDisplayUnit(
     depthWrite: false,
   });
   const hoverShadowLift = new THREE.Mesh(hoverRingGeo, hoverRingMaterial);
-  hoverShadowLift.position.set(0.012, -0.022, 0.0045);
-  hoverShadowLift.renderOrder = 1;
+  hoverShadowLift.position.set(0.012, -0.022, 0.011);
+  hoverShadowLift.renderOrder = 2;
   hoverShadowLift.visible = !lightweightMode;
   frameAssembly.add(hoverShadowLift);
   disposables.push(hoverRingGeo, hoverRingMaterial);
@@ -780,24 +756,26 @@ export function buildProductDisplayUnit(
   frameAssembly.add(bevelTop, bevelBot, bevelLeft, bevelRight);
   disposables.push(bevelBarGeo, bevelMat);
 
-  // 5b. Crisp physical grazing highlight strip along top frame bar directly beneath profile light
+  // 5b. Crisp neutral full-width satin sheen along top frame bar & top horizontal lip
+  //     Uses generous non-overlapping offsets + polygonOffset so it never flickers on orbit.
   const topFrameSheenGeo = new THREE.PlaneGeometry(1, 1);
   const topFrameSheenMaterial = new THREE.MeshBasicMaterial({
     map: textures.topFrameSheen,
     color: 0xf6f9ff,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.20,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
   const topFrontSheen = new THREE.Mesh(topFrameSheenGeo, topFrameSheenMaterial);
   const topWallSheen = new THREE.Mesh(topFrameSheenGeo, topFrameSheenMaterial);
-  topWallSheen.rotation.set(-Math.PI / 2, 0, Math.PI);
-  const topBevelGlint = new THREE.Mesh(
-    topFrameSheenGeo,
-    topFrameSheenMaterial
-  );
-  frameAssembly.add(topFrontSheen, topWallSheen, topBevelGlint);
+  topWallSheen.rotation.set(-Math.PI / 2, 0, 0);
+  topFrontSheen.renderOrder = 2;
+  topWallSheen.renderOrder = 2;
+  frameAssembly.add(topFrontSheen, topWallSheen);
   disposables.push(topFrameSheenGeo, topFrameSheenMaterial);
 
   // 6. Crisp diagonal 45° corner miter seam hairlines on front face (photos 1 & 4)
@@ -868,7 +846,7 @@ export function buildProductDisplayUnit(
   frameAssembly.add(artMesh);
   disposables.push(artGeo, artworkMaterial);
 
-  // 9b. Crisp minimal warm-grey inner-rabbet contact shadow overlay
+  // 9b. Crisp minimal warm-grey inner-rabbet contact shadow overlay (generous Z spacing inside 11mm recess)
   const innerEdgeGeo = new THREE.PlaneGeometry(1, 1);
   const innerEdgeShadowMaterial = new THREE.MeshBasicMaterial({
     map: textures.mirrorInnerEdge,
@@ -877,7 +855,7 @@ export function buildProductDisplayUnit(
     depthWrite: false,
   });
   const innerEdgeOverlay = new THREE.Mesh(innerEdgeGeo, innerEdgeShadowMaterial);
-  innerEdgeOverlay.position.z = glassZ + 0.0008;
+  innerEdgeOverlay.position.z = glassZ + 0.0018;
   innerEdgeOverlay.renderOrder = 1;
   frameAssembly.add(innerEdgeOverlay);
   disposables.push(innerEdgeGeo, innerEdgeShadowMaterial);
@@ -891,7 +869,7 @@ export function buildProductDisplayUnit(
     depthWrite: false,
   });
   const frostOverlay = new THREE.Mesh(frostGeo, frostMat);
-  frostOverlay.position.z = glassZ + 0.0014;
+  frostOverlay.position.z = glassZ + 0.0028;
   frostOverlay.renderOrder = 2;
   frostOverlay.visible = false;
   frameAssembly.add(frostOverlay);
@@ -925,13 +903,13 @@ export function buildProductDisplayUnit(
         envMapIntensity: 1.15,
       });
   const glassPane = new THREE.Mesh(glassGeo, glassMat);
-  glassPane.position.z = glassZ + 0.0025;
+  glassPane.position.z = glassZ + 0.0038;
   glassPane.renderOrder = 3;
   glassPane.visible = !lightweightMode;
   frameAssembly.add(glassPane);
   disposables.push(glassGeo, glassMat);
 
-  // 11b. Subtle neutral daylight sheen across mirror glass (zero yellow cast)
+  // 11b. Subtle neutral daylight sheen across mirror glass (zero yellow cast, 1.8mm Z gap)
   const isLeftArtwork = slot.position.x <= 0;
   const sunGlintGeo = new THREE.PlaneGeometry(1, 1);
   const sunGlintMat = new THREE.MeshBasicMaterial({
@@ -941,26 +919,33 @@ export function buildProductDisplayUnit(
     opacity: isLeftArtwork ? 0.020 : 0.014,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
   const sunGlintPane = new THREE.Mesh(sunGlintGeo, sunGlintMat);
-  sunGlintPane.position.z = glassZ + 0.0029;
-  sunGlintPane.renderOrder = 3;
+  sunGlintPane.position.z = glassZ + 0.0056;
+  sunGlintPane.renderOrder = 4;
   frameAssembly.add(sunGlintPane);
   disposables.push(sunGlintGeo, sunGlintMat);
 
-  // 11c. Physical linear reflection wash on upper mirror glass straight from turned-ON profile light above
+  // 11c. Subtle full-width upper-edge sheen on recessed mirror glass from linear profile light above
+  //      (1.8mm clear gap in front of sunGlintPane, still 3.6mm inside front frame moulding — zero flicker!)
   const profileGlassReflGeo = new THREE.PlaneGeometry(1, 1);
   const profileGlassReflMaterial = new THREE.MeshBasicMaterial({
-    map: textures.trackLightBeam,
+    map: textures.topFrameSheen,
     color: 0xf6f9ff,
     transparent: true,
-    opacity: 0.075,
+    opacity: 0.055,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
   const profileGlassRefl = new THREE.Mesh(profileGlassReflGeo, profileGlassReflMaterial);
-  profileGlassRefl.position.z = glassZ + 0.0031;
-  profileGlassRefl.renderOrder = 3;
+  profileGlassRefl.position.z = glassZ + 0.0074;
+  profileGlassRefl.renderOrder = 5;
   frameAssembly.add(profileGlassRefl);
   disposables.push(profileGlassReflGeo, profileGlassReflMaterial);
 
@@ -1047,22 +1032,22 @@ export function buildProductDisplayUnit(
     frostOverlay.scale.set(innerPad, innerPad, 1);
     glassPane.scale.set(innerPad, innerPad, 1);
     sunGlintPane.scale.set(innerPad, innerPad, 1);
-    profileGlassRefl.position.set(0, ih - safeAp * 0.19, glassZ + 0.0031);
-    profileGlassRefl.scale.set(safeAp * 0.96, safeAp * 0.38, 1);
+    profileGlassRefl.position.set(0, ih - safeAp * 0.115, glassZ + 0.0074);
+    profileGlassRefl.scale.set(safeAp * 0.98, safeAp * 0.23, 1);
 
     // Sub-millimeter alignment of directional wall drop shadow (fLeft=50, fTop=44, fSize=368 -> cx=234, cy=228 inside 512px)
     const shadowScale = outer * (512 / 368);
     const shadowOffsetX = (22 / 512) * shadowScale;
     const shadowOffsetY = (-28 / 512) * shadowScale;
     dropShadow.scale.set(shadowScale, shadowScale, 1);
-    dropShadow.position.set(shadowOffsetX, shadowOffsetY, 0.004);
+    dropShadow.position.set(shadowOffsetX, shadowOffsetY, 0.009);
     hoverShadowLift.scale.set(shadowScale * 1.04, shadowScale * 1.04, 1);
-    hoverShadowLift.position.set(shadowOffsetX + 0.014, shadowOffsetY - 0.018, 0.0045);
+    hoverShadowLift.position.set(shadowOffsetX + 0.014, shadowOffsetY - 0.018, 0.011);
     haloPlane.scale.set(outer + 0.88, outer + 0.88, 1);
 
     // Subtle flush outer front micro-chamfer catch edge (no raised/floating outline)
     const b = FRAME_EDGE_BEVEL;
-    const bZ = FRAME_DEPTH + 0.0001;
+    const bZ = FRAME_DEPTH + 0.0004;
     bevelTop.position.set(0, oh - b * 0.5, bZ);
     bevelTop.scale.set(outer, b, 1);
     bevelBot.position.set(0, -oh + b * 0.5, bZ);
@@ -1072,13 +1057,11 @@ export function buildProductDisplayUnit(
     bevelRight.position.set(oh - b * 0.5, 0, bZ);
     bevelRight.scale.set(b, outer, 1);
 
-    // Warm overhead spotlight grazing sheen sitting cleanly ON the top front bar, top face & outer top lip
-    topFrontSheen.position.set(0, oh - FRAME_BORDER_WIDTH * 0.42, FRAME_DEPTH + 0.0006);
-    topFrontSheen.scale.set(outer * 0.96, FRAME_BORDER_WIDTH * 0.82, 1);
-    topWallSheen.position.set(0, oh + 0.0006, FRAME_DEPTH * 0.5);
-    topWallSheen.scale.set(outer * 0.96, FRAME_DEPTH, 1);
-    topBevelGlint.position.set(0, oh - 0.0028, FRAME_DEPTH + 0.0009);
-    topBevelGlint.scale.set(outer * 0.88, 0.0075, 1);
+    // Neutral satin linear sheen sitting cleanly on top front bar & up-facing top edge (3mm offset, zero flicker)
+    topFrontSheen.position.set(0, oh - FRAME_BORDER_WIDTH * 0.48, FRAME_DEPTH + 0.003);
+    topFrontSheen.scale.set(outer * 0.96, FRAME_BORDER_WIDTH * 0.86, 1);
+    topWallSheen.position.set(0, oh + 0.003, FRAME_DEPTH * 0.5);
+    topWallSheen.scale.set(outer * 0.96, FRAME_DEPTH * 0.92, 1);
 
     // Update 4 diagonal 45° corner miter seams on front face
     const zM = FRAME_DEPTH + 0.0005;

@@ -271,7 +271,7 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
     pmremGenerator.dispose();
     const mirrorEnvTarget = buildMirrorReflectionEnvironment(renderer);
 
-    const camera = new THREE.PerspectiveCamera(38, initW / initH, 0.1, 80);
+    const camera = new THREE.PerspectiveCamera(38, initW / initH, 0.4, 75);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = isLowEndDevice ? 0.085 : 0.06;
@@ -399,7 +399,8 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
         if (disposed) return;
         renderDirty = false;
         const now = performance.now();
-        const dt = Math.min(0.08, Math.max(0.001, (now - lastTickMs) / 1000));
+        const rawDt = Math.max(0.001, (now - lastTickMs) / 1000);
+        const dt = introPhase === 'zoom' ? Math.min(0.034, rawDt) : Math.min(0.08, rawDt);
         lastTickMs = now;
 
         let needsAnotherFrame = false;
@@ -508,50 +509,61 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
           }
         }
 
-        // Gallery track spotlights — steady warm illumination in Overview; artwork's own real
-        // track head boosts smoothly on hover/focus (eliminates extra 7th SpotLight & shader recompile hitch!)
+        // Gallery linear picture lights — steady balanced full-width illumination in Overview;
+        // artwork's own linear fixture boosts smoothly on hover/focus (zero center hotspot, zero flicker!)
         if (envHandle && envHandle.wallLightPools.length > 0) {
           for (let i = 0; i < envHandle.wallLightPools.length; i += 1) {
             const poolMat = envHandle.wallLightPools[i];
             const lensMat = envHandle.spotLensMaterials[i];
             const trackSpot = envHandle.trackSpotLights[i];
-            const beamMat = envHandle.trackLightBeams[i];
+            const areaLight = envHandle.trackAreaLights[i];
             const unit = displayUnits[i];
             const isSelected = unit && unit.productId === activeSel;
             const isHovered = unit && unit.productId === hoveredProductId;
 
-            let targetPool = 0.24;
-            let targetLens = 1.0;
-            let targetSpot = 2.6;
-            let targetBeam = 0.16;
-            let targetTopSheen = 0.42;
-            let targetGlassRefl = 0.075;
+            let targetPool = 0.16;
+            let targetLensShade = 0.99;
+            let targetSpot = 1.85;
+            let targetArea = 3.2;
+            let targetTopSheen = 0.20;
+            let targetGlassRefl = 0.055;
             if (selectedUnit) {
-              targetPool = isSelected ? 0.34 : 0.08;
-              targetLens = isSelected ? 1.0 : 0.42;
-              targetSpot = isSelected ? 3.3 : 0.72;
-              targetBeam = isSelected ? 0.22 : 0.04;
-              targetTopSheen = isSelected ? 0.56 : 0.14;
-              targetGlassRefl = isSelected ? 0.105 : 0.025;
+              targetPool = isSelected ? 0.23 : 0.05;
+              targetLensShade = isSelected ? 1.0 : 0.62;
+              targetSpot = isSelected ? 2.45 : 0.62;
+              targetArea = isSelected ? 4.6 : 1.05;
+              targetTopSheen = isSelected ? 0.28 : 0.08;
+              targetGlassRefl = isSelected ? 0.085 : 0.020;
             } else if (hoveredProductId) {
-              targetPool = isHovered ? 0.32 : 0.12;
-              targetLens = isHovered ? 1.0 : 0.48;
-              targetSpot = isHovered ? 3.05 : 0.95;
-              targetBeam = isHovered ? 0.20 : 0.06;
-              targetTopSheen = isHovered ? 0.52 : 0.18;
-              targetGlassRefl = isHovered ? 0.095 : 0.032;
+              targetPool = isHovered ? 0.21 : 0.08;
+              targetLensShade = isHovered ? 1.0 : 0.68;
+              targetSpot = isHovered ? 2.25 : 0.85;
+              targetArea = isHovered ? 4.2 : 1.4;
+              targetTopSheen = isHovered ? 0.26 : 0.10;
+              targetGlassRefl = isHovered ? 0.075 : 0.028;
             }
 
             const poolDamp = isSoftwareGl ? 14 : isLowEndDevice ? 8.5 : 5.2;
             poolMat.opacity = dampValue(poolMat.opacity, targetPool, poolDamp, dt);
             if (lensMat) {
-              lensMat.opacity = dampValue(lensMat.opacity, targetLens, poolDamp, dt);
+              const curShade = lensMat.color.b;
+              const nextShade = dampValue(curShade, targetLensShade, poolDamp, dt);
+              lensMat.color.setRGB(nextShade * 0.99, nextShade * 0.995, nextShade);
+              if (Math.abs(nextShade - targetLensShade) > 0.006) {
+                needsAnotherFrame = true;
+              }
             }
             if (trackSpot) {
               trackSpot.intensity = dampValue(trackSpot.intensity, targetSpot, poolDamp, dt);
+              if (Math.abs(trackSpot.intensity - targetSpot) > 0.02) {
+                needsAnotherFrame = true;
+              }
             }
-            if (beamMat) {
-              beamMat.opacity = dampValue(beamMat.opacity, targetBeam, poolDamp, dt);
+            if (areaLight) {
+              areaLight.intensity = dampValue(areaLight.intensity, targetArea, poolDamp, dt);
+              if (Math.abs(areaLight.intensity - targetArea) > 0.02) {
+                needsAnotherFrame = true;
+              }
             }
             if (unit) {
               unit.topFrameSheenMaterial.opacity = dampValue(
@@ -567,7 +579,7 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
                 dt
               );
             }
-            if (Math.abs(poolMat.opacity - targetPool) > 0.008) {
+            if (Math.abs(poolMat.opacity - targetPool) > 0.006) {
               needsAnotherFrame = true;
             }
           }
@@ -843,12 +855,20 @@ export const Studio3DCanvas: React.FC<Studio3DCanvasProps> = ({
         controls.update();
         introPhase = 'done';
         transitionGoal = null;
+        lastTickMs = performance.now();
+        requestRender();
       } else {
+        // Yield one animation frame so FogHelloIntro unmounts its blur layer before zoom begins
         introPhase = 'zoom';
         transitionGoal = overviewPose;
         lastAutoTransitionMs = performance.now();
+        lastTickMs = performance.now();
+        window.requestAnimationFrame(() => {
+          if (disposed || introPhase !== 'zoom') return;
+          lastTickMs = performance.now();
+          requestRender();
+        });
       }
-      requestRender();
     };
 
     const transitionToSelected = (id: string | null) => {

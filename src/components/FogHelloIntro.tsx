@@ -130,12 +130,12 @@ export const FogHelloIntro: React.FC<FogHelloIntroProps> = ({ onComplete }) => {
     const fogSy = fogCanvas.height / height;
 
     // Offscreen mask controlling the real CSS backdrop-filter blur layer beneath the fog
-    // Updated ONLY on active user wipes (never spammed by background drip ticks) to prevent Safari/iPad flicker
-    const maskScale = isLowEndOrTablet ? 0.14 : 0.2;
-    const blurThrottleMs = isLowEndOrTablet ? 130 : 75;
+    // Updated ONLY on active user wipes (never spammed by background drip ticks) to prevent mobile stutter
+    const maskScale = isLowEndOrTablet ? 0.12 : 0.18;
+    const blurThrottleMs = isLowEndOrTablet ? 150 : 95;
     const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = Math.max(88, Math.round(width * maskScale));
-    maskCanvas.height = Math.max(72, Math.round(height * maskScale));
+    maskCanvas.width = Math.max(80, Math.round(width * maskScale));
+    maskCanvas.height = Math.max(64, Math.round(height * maskScale));
     const mctx = maskCanvas.getContext('2d');
     if (mctx) {
       mctx.setTransform(maskCanvas.width / width, 0, 0, maskCanvas.height / height, 0, 0);
@@ -148,7 +148,7 @@ export const FogHelloIntro: React.FC<FogHelloIntroProps> = ({ onComplete }) => {
     let maskSeq = 0;
 
     const syncBlurMask = (force = false) => {
-      if (!blurLayer || !maskDirty) return;
+      if (!blurLayer || !maskDirty || !hasWipedRef.current) return;
       const now = performance.now();
       if (!force && now - lastMaskSyncMs < blurThrottleMs) return;
       lastMaskSyncMs = now;
@@ -580,9 +580,11 @@ export const FogHelloIntro: React.FC<FogHelloIntroProps> = ({ onComplete }) => {
       const dt = Math.min(0.05, rawDt);
 
       let fogOpacity = 1;
+      let isFadingOut = false;
       if (forceFadeAtRef.current !== null) {
-        skipElapsedSec += Math.min(0.08, rawDt);
-        const t = Math.min(1, skipElapsedSec / 0.5);
+        isFadingOut = true;
+        skipElapsedSec += Math.min(0.06, rawDt);
+        const t = Math.min(1, skipElapsedSec / 0.48);
         fogOpacity = 1 - easeOutCubic(t);
         if (t >= 1) {
           finishIntro();
@@ -592,61 +594,60 @@ export const FogHelloIntro: React.FC<FogHelloIntroProps> = ({ onComplete }) => {
         // Continuous 5-second evaporation clock regardless of whether the user draws or not
         elapsedSec += dt;
         fogOpacity = computeIntroFogOpacity(elapsedSec);
-        if (fogOpacity <= 0.45 && !isExitingLocal) {
+        if (fogOpacity <= 0.56 && !isExitingLocal) {
           isExitingLocal = true;
           setExiting(true);
         }
+        isFadingOut = isExitingLocal || fogOpacity <= 0.56;
         if (elapsedSec >= INTRO_FADE_DURATION_SEC || fogOpacity <= 0.002) {
           finishIntro();
           return;
         }
       }
 
-      // Periodically coalesce colliding droplets so they naturally merge into heavier drops & drip
-      mergeAccum += dt;
-      if (mergeAccum >= 0.08) {
-        mergeAccum = 0;
-        mergeNearbyDrops(drops);
-      }
+      // Skip heavy drop physics & wet-trail carving while fog is opening so 3D reveal hits 60fps
+      if (!isFadingOut) {
+        mergeAccum += dt;
+        if (mergeAccum >= 0.08) {
+          mergeAccum = 0;
+          mergeNearbyDrops(drops);
+        }
 
-      // Step gravity physics and carve naturally varying wet trails behind sliding drops
-      prevXs.length = drops.length;
-      prevYs.length = drops.length;
-      for (let i = 0; i < drops.length; i++) {
-        prevXs[i] = drops[i].x;
-        prevYs[i] = drops[i].y;
-      }
-      stepWaterDrops(drops, dt, height);
+        prevXs.length = drops.length;
+        prevYs.length = drops.length;
+        for (let i = 0; i < drops.length; i++) {
+          prevXs[i] = drops[i].x;
+          prevYs[i] = drops[i].y;
+        }
+        stepWaterDrops(drops, dt, height);
 
-      for (let i = 0; i < drops.length; i++) {
-        const drop = drops[i];
-        if (drop.dripping && drop.vy > 2.2) {
-          const px = prevXs[i];
-          const py = prevYs[i];
-          const ddx = drop.x - px;
-          const ddy = drop.y - py;
-          const dist = Math.hypot(ddx, ddy);
-          const steps = Math.max(1, Math.ceil(dist / 1.8));
-          for (let s = 1; s <= steps; s++) {
-            const frac = s / steps;
-            stampDripTrail(drop, px + ddx * frac, py + ddy * frac);
+        for (let i = 0; i < drops.length; i++) {
+          const drop = drops[i];
+          if (drop.dripping && drop.vy > 2.2) {
+            const px = prevXs[i];
+            const py = prevYs[i];
+            const ddx = drop.x - px;
+            const ddy = drop.y - py;
+            const dist = Math.hypot(ddx, ddy);
+            const steps = Math.max(1, Math.ceil(dist / 2.2));
+            for (let s = 1; s <= steps; s++) {
+              const frac = s / steps;
+              stampDripTrail(drop, px + ddx * frac, py + ddy * frac);
+            }
           }
         }
       }
 
-      // Sync real backdrop-blur layer opacity with condensation evaporation
-      if (blurLayer) {
-        blurLayer.style.opacity = String(fogOpacity);
-      }
-
-      // Draw translucent condensation canvas + macro droplets over the masked blur layer
+      // Draw translucent condensation canvas + macro droplets cleanly (blur fades via GPU CSS transition)
       ctx.clearRect(0, 0, width, height);
       ctx.save();
       ctx.globalAlpha = fogOpacity;
       ctx.drawImage(fogCanvas, 0, 0, width, height);
 
-      for (const drop of drops) {
-        drawRealisticDrop(drop, 1);
+      if (!isFadingOut || fogOpacity > 0.14) {
+        for (const drop of drops) {
+          drawRealisticDrop(drop, 1);
+        }
       }
       ctx.restore();
 
@@ -681,14 +682,16 @@ export const FogHelloIntro: React.FC<FogHelloIntroProps> = ({ onComplete }) => {
         exiting ? (prefersReduced ? 'opacity-0 pointer-events-none' : 'pointer-events-none') : ''
       }`}
     >
-      {/* Masked real blur layer: live website is softly blurred behind fog & razor-sharp where wiped */}
+      {/* Masked real blur layer: single-pass blur faded via GPU CSS transition (zero per-frame JS thrash) */}
       <div
         ref={blurLayerRef}
         aria-hidden="true"
-        className="absolute inset-0 pointer-events-none"
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          exiting ? 'opacity-0' : 'opacity-100'
+        }`}
         style={{
-          backdropFilter: lowEndBlur ? 'blur(10px) saturate(114%)' : 'blur(14px) saturate(118%)',
-          WebkitBackdropFilter: lowEndBlur ? 'blur(10px) saturate(114%)' : 'blur(14px) saturate(118%)',
+          backdropFilter: lowEndBlur ? 'blur(8px)' : 'blur(11px)',
+          WebkitBackdropFilter: lowEndBlur ? 'blur(8px)' : 'blur(11px)',
           maskSize: '100% 100%',
           WebkitMaskSize: '100% 100%',
           maskRepeat: 'no-repeat',
@@ -705,15 +708,57 @@ export const FogHelloIntro: React.FC<FogHelloIntroProps> = ({ onComplete }) => {
         style={{ transform: 'translateZ(0)' }}
       />
 
-      {/* Subtle centered instruction directly over the fogged glass */}
+      {/* Minimal bottom gesture hint matching Studio 3D View style, keeping the screen purely foggy */}
       <div
-        className={`pointer-events-none fixed inset-x-0 top-1/2 -translate-y-1/2 z-[2] flex flex-col items-center justify-center px-6 text-center transition-opacity duration-700 ${
-          hasWiped || exiting ? 'opacity-0' : 'opacity-100'
+        className={`pointer-events-none fixed bottom-5 sm:bottom-6 left-1/2 -translate-x-1/2 z-[2] flex flex-col items-center gap-1 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          hasWiped || exiting ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0 animate-reveal'
         }`}
       >
-        <p className="font-display text-lg sm:text-xl font-light tracking-[0.04em] text-[#171717]/88 drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)]">
-          Clear the fog with your finger.
-        </p>
+        <div className="w-16 h-8 sm:w-[72px] sm:h-9 flex items-center justify-center">
+          <svg
+            viewBox="0 0 72 30"
+            aria-hidden="true"
+            className="w-full h-full overflow-visible"
+          >
+            {/* Subtle guide curve showing wipe motion */}
+            <path
+              d="M 8 20 Q 24 8, 36 16 T 64 11"
+              fill="none"
+              stroke="#121417"
+              strokeOpacity="0.16"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+            {/* Soft cleared-mist highlight trailing the gliding touch dot */}
+            <path
+              d="M 8 20 Q 24 8, 36 16 T 64 11"
+              fill="none"
+              stroke="#ffffff"
+              strokeOpacity="0.88"
+              strokeWidth="5.5"
+              strokeLinecap="round"
+              className="fog-wipe-ribbon"
+            />
+            {/* Delicate ink stroke matching Studio 3D View hint */}
+            <path
+              d="M 8 20 Q 24 8, 36 16 T 64 11"
+              fill="none"
+              stroke="#121417"
+              strokeOpacity="0.38"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              className="fog-wipe-ribbon"
+            />
+            {/* Moving touch indicator matching Studio 3D View's gesture dot */}
+            <g className="fog-wipe-ring">
+              <circle cx="0" cy="0" r="6" fill="#121417" fillOpacity="0.13" />
+              <circle cx="0" cy="0" r="3" fill="#121417" fillOpacity="0.92" />
+            </g>
+          </svg>
+        </div>
+        <span className="font-sans text-[10px] sm:text-[11px] font-medium tracking-[0.08em] text-[#121417]/82 whitespace-nowrap drop-shadow-[0_1px_8px_rgba(255,255,255,0.7)]">
+          Wipe Glass
+        </span>
       </div>
 
       <button
@@ -722,7 +767,7 @@ export const FogHelloIntro: React.FC<FogHelloIntroProps> = ({ onComplete }) => {
           e.stopPropagation();
           handleSkip();
         }}
-        className={`fixed bottom-6 right-6 z-10 rounded-full px-4 py-1.5 text-[10.5px] font-mono tracking-[0.18em] uppercase border border-[#171717]/20 bg-white/75 text-[#171717]/85 hover:text-[#171717] hover:bg-white/95 shadow-sm transition-opacity duration-300 ${
+        className={`fixed bottom-5 sm:bottom-6 right-5 sm:right-6 z-10 min-h-[44px] px-3 inline-flex items-center font-sans text-[11px] font-medium tracking-[0.22em] uppercase text-[#121417]/68 hover:text-[#121417] border-b border-[#121417]/24 hover:border-[#121417]/75 transition-all duration-200 cursor-pointer ${
           exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
