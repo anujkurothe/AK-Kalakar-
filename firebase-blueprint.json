@@ -1,0 +1,302 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A frosted mirror artwork in the Signature Collection or Limited Editions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "subtitle": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "collection": { "type": "string", "enum": ["signature", "limited", "sold"] },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "dimensions": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "medium": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "imageUrl": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "basePrice": { "type": "number" },
+        "currentPrice": { "type": "number" },
+        "maxEditions": { "type": "number" },
+        "soldEditions": { "type": "number" },
+        "available": { "type": "boolean" },
+        "launchOfferEligible": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "subtitle",
+        "collection",
+        "description",
+        "dimensions",
+        "medium",
+        "imageUrl",
+        "basePrice",
+        "currentPrice",
+        "maxEditions",
+        "soldEditions",
+        "available",
+        "launchOfferEligible",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "PricingHistoryEntry": {
+      "title": "PricingHistoryEntry",
+      "description": "Immutable audit record of price changes and +25% Limited Edition escalations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "editionNumber": { "type": "number" },
+        "previousPrice": { "type": "number" },
+        "newPrice": { "type": "number" },
+        "reason": { "type": "string", "enum": ["initial_release", "sale_escalation_25pct", "admin_adjustment"] },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "recordedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "productId",
+        "productTitle",
+        "editionNumber",
+        "previousPrice",
+        "newPrice",
+        "reason",
+        "orderId",
+        "recordedBy",
+        "createdAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order for Signature, Limited Edition, or Custom Frosted Mirror Artwork.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "customerPhone": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "shippingAddress": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "orderType": { "type": "string", "enum": ["signature", "limited", "custom"] },
+        "productId": { "type": "string", "maxLength": 64 },
+        "productTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "quantity": { "type": "number" },
+        "customSize": { "type": "string", "maxLength": 40 },
+        "customFinish": { "type": "string", "maxLength": 40 },
+        "customLighting": { "type": "string", "maxLength": 40 },
+        "customNotes": { "type": "string", "maxLength": 400 },
+        "customImageRef": { "type": "string", "maxLength": 200 },
+        "unitPrice": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "productPrice": { "type": "number" },
+        "shippingCharge": { "type": ["number", "null"] },
+        "shippingZoneLabel": { "type": ["string", "null"], "maxLength": 80 },
+        "pinCode": { "type": "string", "maxLength": 12 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "completeAddress": { "type": "string", "maxLength": 320 },
+        "hasReferencePhoto": { "type": "boolean" },
+        "photoChunkCount": { "type": "number" },
+        "photoMimeType": { "type": "string", "maxLength": 64 },
+        "launchOfferApplied": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "payment_pending", "confirmed", "in_production", "completed", "delivered", "cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid"] },
+        "paidAt": { "type": ["string", "null"], "format": "date-time" },
+        "reviewReceived": { "type": "boolean" },
+        "reviewReceivedAt": { "type": ["string", "null"], "format": "date-time" },
+        "certificateId": { "type": "string", "maxLength": 64 },
+        "whatsappDispatched": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "shippingAddress",
+        "orderType",
+        "productId",
+        "productTitle",
+        "quantity",
+        "customSize",
+        "customFinish",
+        "customLighting",
+        "customNotes",
+        "customImageRef",
+        "unitPrice",
+        "discountAmount",
+        "totalPrice",
+        "launchOfferApplied",
+        "status",
+        "certificateId",
+        "whatsappDispatched",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderCounter": {
+      "title": "OrderCounter",
+      "description": "Atomic sequential order ID counter starting at 001 (AK-001, AK-002, ...).",
+      "type": "object",
+      "properties": {
+        "nextNumber": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nextNumber", "updatedAt"]
+    },
+    "OrderPhotoChunk": {
+      "title": "OrderPhotoChunk",
+      "description": "Admin-only chunked base64 segment of a customer's original-quality reference photo.",
+      "type": "object",
+      "properties": {
+        "chunkIndex": { "type": "number" },
+        "totalChunks": { "type": "number" },
+        "mimeType": { "type": "string", "maxLength": 64 },
+        "fileName": { "type": "string", "maxLength": 120 },
+        "data": { "type": "string", "maxLength": 750000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chunkIndex", "totalChunks", "mimeType", "fileName", "data", "createdAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Digital Certificate of Authenticity issued for confirmed Limited Edition sales.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "serialNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "productId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "editionNumber": { "type": "number" },
+        "maxEditions": { "type": "number" },
+        "collectorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "verificationHash": { "type": "string", "minLength": 8, "maxLength": 80 },
+        "dimensions": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "medium": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["valid", "revoked"] },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "serialNumber",
+        "productId",
+        "productTitle",
+        "editionNumber",
+        "maxEditions",
+        "collectorName",
+        "orderId",
+        "verificationHash",
+        "dimensions",
+        "medium",
+        "status",
+        "issuedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Storefront configuration including the unlockable ₹1,600 launch offer and WhatsApp contact.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "launchOfferActive": { "type": "boolean" },
+        "launchOfferPrice": { "type": "number" },
+        "launchOfferCode": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "launchOfferTitle": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "launchOfferSlotsRemaining": { "type": "number" },
+        "whatsappNumber": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "enableLimitedEditions": { "type": "boolean" },
+        "enableCustomStudio": { "type": "boolean" },
+        "enableCollectorsList": { "type": "boolean" },
+        "enableCertificates": { "type": "boolean" },
+        "enableFogIntro": { "type": "boolean" },
+        "orderHandlingMode": { "type": "string", "enum": ["both", "whatsapp_only", "registry_only"] },
+        "editionEscalationPercent": { "type": "number" },
+        "autoIssueCertificate": { "type": "boolean" },
+        "maintenanceBanner": { "type": "string", "maxLength": 200 },
+        "content": { "type": "object", "description": "Editable storefront copy for Menu, 3D Studio, About, and WhatsApp enquiry." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "launchOfferActive",
+        "launchOfferPrice",
+        "launchOfferCode",
+        "launchOfferTitle",
+        "launchOfferSlotsRemaining",
+        "whatsappNumber",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized studio administrator record for RBAC.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "CollectorSubscriber": {
+      "title": "CollectorSubscriber",
+      "description": "Collectors List early-access email subscription.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "name": { "type": "string", "maxLength": 100 },
+        "source": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "name", "source", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Signature and Limited Edition frosted mirror artworks."
+    },
+    "/pricingHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/PricingHistoryEntry" },
+      "description": "Audit trail of edition price escalations and admin pricing updates."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/OrderCounter" },
+      "description": "Atomic sequential counter for minimal order IDs (AK-001, AK-002, ...)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing shipping PII, restricted to owner and admin. Public create enabled for guest checkout."
+    },
+    "/orders/{orderId}/photoChunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/OrderPhotoChunk" },
+      "description": "Original-quality uploaded reference photos split into <= 750KB chunks; admin-only read/delete."
+    },
+    "/certificates/{certificateId}": {
+      "schema": { "$ref": "#/entities/Certificate" },
+      "description": "Digital Certificates of Authenticity keyed by serial number."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Unlockable launch offer and WhatsApp studio settings."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Studio administrator RBAC directory."
+    },
+    "/collectors/{collectorId}": {
+      "schema": { "$ref": "#/entities/CollectorSubscriber" },
+      "description": "Collectors List email subscriptions for early access to studio drops."
+    }
+  }
+}

@@ -1,0 +1,376 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Syne', sans-serif;
+    --font-sans: 'Outfit', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --ink-primary: #121417;
+    --ink-secondary: #434950;
+    --ink-muted: #5C646D;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    font-weight: 300;
+    background-color: #DFE4E8;
+    color: var(--ink-primary);
+    overscroll-behavior-y: none;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  body {
+    background-color: transparent;
+    color: var(--ink-primary);
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html.home-locked,
+  html.home-locked body {
+    overflow: hidden !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    overscroll-behavior: none !important;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    font-weight: 300;
+    text-wrap: balance;
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Primary frosted low-iron mirror glass panel */
+  .glass-panel {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(235, 240, 244, 0.42) 100%
+    );
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    backdrop-filter: blur(22px) saturate(135%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      inset 1px 0 0 rgba(255, 255, 255, 0.48),
+      inset 0 -1px 0 rgba(18, 22, 26, 0.06),
+      0 20px 44px -22px rgba(18, 22, 28, 0.24),
+      0 2px 6px rgba(18, 22, 28, 0.05);
+  }
+
+  /* Secondary lighter frosted surface for inner modules */
+  .glass-panel-subtle {
+    background: rgba(255, 255, 255, 0.44);
+    -webkit-backdrop-filter: blur(14px) saturate(125%);
+    backdrop-filter: blur(14px) saturate(125%);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -1px 0 rgba(18, 22, 26, 0.04);
+  }
+
+  /* Sticky frosted mirror masthead */
+  .glass-header {
+    background: rgba(240, 244, 247, 0.66);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    backdrop-filter: blur(22px) saturate(145%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.76);
+    box-shadow:
+      inset 0 -1px 0 rgba(18, 22, 26, 0.05),
+      0 8px 26px -18px rgba(18, 22, 28, 0.22);
+  }
+
+  /* Translucent footer strip */
+  .glass-footer {
+    background: rgba(235, 240, 244, 0.5);
+    -webkit-backdrop-filter: blur(18px) saturate(130%);
+    backdrop-filter: blur(18px) saturate(130%);
+    border-top: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  /* Frosted input / textarea / select */
+  .glass-input {
+    background: rgba(255, 255, 255, 0.64);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(18, 22, 26, 0.14);
+    color: var(--ink-primary);
+    box-shadow:
+      inset 0 1px 2px rgba(18, 22, 26, 0.04),
+      0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+
+  .glass-input:focus {
+    outline: none;
+    background: rgba(255, 255, 255, 0.86);
+    border-color: rgba(18, 20, 23, 0.62);
+    box-shadow:
+      0 0 0 3px rgba(18, 20, 23, 0.08),
+      inset 0 1px 2px rgba(18, 22, 26, 0.03);
+  }
+
+  /* Deep etched mirror charcoal button */
+  .glass-btn-primary {
+    background: linear-gradient(
+      180deg,
+      rgba(28, 31, 36, 0.94) 0%,
+      rgba(14, 16, 19, 0.96) 100%
+    );
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 10px 22px -12px rgba(14, 16, 19, 0.48);
+  }
+
+  .glass-btn-primary:hover {
+    background: linear-gradient(
+      180deg,
+      rgba(18, 20, 23, 0.98) 0%,
+      rgba(8, 9, 11, 1) 100%
+    );
+  }
+
+  /* Translucent silver glass secondary button */
+  .glass-btn-secondary {
+    background: rgba(255, 255, 255, 0.56);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    backdrop-filter: blur(14px) saturate(130%);
+    color: var(--ink-primary);
+    border: 1px solid rgba(255, 255, 255, 0.84);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 6px 18px -10px rgba(18, 22, 28, 0.2),
+      0 1px 2px rgba(18, 22, 28, 0.06);
+  }
+
+  .glass-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(18, 20, 23, 0.28);
+  }
+
+  /* Subtle reflective mirror frame elevation for artwork photographs */
+  .glass-frame {
+    box-shadow:
+      0 16px 32px -16px rgba(15, 18, 22, 0.34),
+      0 2px 6px rgba(15, 18, 22, 0.08),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  }
+}
+
+@keyframes subtleReveal {
+  from {
+    opacity: 0.92;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-reveal {
+  animation: subtleReveal 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gestureOrbitSweep {
+  0%, 12% {
+    transform: translate3d(-15px, 3px, 0) scale(0.92);
+    opacity: 0.45;
+  }
+  24% {
+    opacity: 1;
+    transform: translate3d(-13px, 2px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0px, -3px, 0) scale(1.06);
+    opacity: 1;
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(13px, 2px, 0) scale(1);
+  }
+  88%, 100% {
+    transform: translate3d(15px, 3px, 0) scale(0.92);
+    opacity: 0.45;
+  }
+}
+
+@keyframes gestureArrowPulse {
+  0%, 100% {
+    opacity: 0.32;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translateX(var(--arrow-shift, 2px));
+  }
+}
+
+@keyframes gesturePinchDotA {
+  0%, 14% {
+    transform: translate3d(-3px, 3px, 0) scale(0.88);
+    opacity: 0.4;
+  }
+  30% {
+    opacity: 1;
+  }
+  68% {
+    transform: translate3d(-12px, 11px, 0) scale(1.02);
+    opacity: 1;
+  }
+  86%, 100% {
+    transform: translate3d(-13px, 12px, 0) scale(0.86);
+    opacity: 0;
+  }
+}
+
+@keyframes gesturePinchDotB {
+  0%, 14% {
+    transform: translate3d(3px, -3px, 0) scale(0.88);
+    opacity: 0.4;
+  }
+  30% {
+    opacity: 1;
+  }
+  68% {
+    transform: translate3d(12px, -11px, 0) scale(1.02);
+    opacity: 1;
+  }
+  86%, 100% {
+    transform: translate3d(13px, -12px, 0) scale(0.86);
+    opacity: 0;
+  }
+}
+
+@keyframes gestureMirrorZoom {
+  0%, 14% {
+    transform: scale(0.82);
+    opacity: 0.55;
+  }
+  68% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  86%, 100% {
+    transform: scale(1.12);
+    opacity: 0.32;
+  }
+}
+
+@keyframes gestureRipple {
+  0%, 14% {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.38;
+  }
+  75%, 100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.gesture-orbit-dot {
+  animation: gestureOrbitSweep 2.6s cubic-bezier(0.45, 0.05, 0.35, 0.95) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gesture-orbit-arrow-l {
+  --arrow-shift: -2px;
+  animation: gestureArrowPulse 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gesture-orbit-arrow-r {
+  --arrow-shift: 2px;
+  animation: gestureArrowPulse 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gesture-pinch-a {
+  animation: gesturePinchDotA 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gesture-pinch-b {
+  animation: gesturePinchDotB 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gesture-mirror-zoom {
+  animation: gestureMirrorZoom 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gesture-ripple {
+  animation: gestureRipple 2.6s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-reveal,
+  .gesture-orbit-dot,
+  .gesture-orbit-arrow-l,
+  .gesture-orbit-arrow-r,
+  .gesture-pinch-a,
+  .gesture-pinch-b,
+  .gesture-mirror-zoom,
+  .gesture-ripple {
+    animation: none;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #18181b !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .glass-panel,
+  .glass-panel-subtle {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .print-certificate {
+    border: 1px solid #18181b !important;
+    background: #ffffff !important;
+    color: #18181b !important;
+    box-shadow: none !important;
+  }
+}

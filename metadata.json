@@ -1,0 +1,6 @@
+{
+  "name": "AK KALAKAR® — Frosted Mirror Artworks",
+  "description": "Ultra-minimalist luxury storefront, custom frosted mirror configurator, escalating limited editions, digital certificates, and studio admin console for AK KALAKAR®.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
